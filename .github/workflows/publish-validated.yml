@@ -38,4 +38,14 @@ jobs:
           TAG="v${VERSION/a/-alpha.}"
           if gh release view "$TAG" >/dev/null 2>&1; then echo "Release exists"; exit 0; fi
           if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then echo "Existing tag; refusing reuse"; exit 1; fi
-          gh release create "$TAG" --target "$SHA" --prerelease --title "SafeConnect $TAG" --notes "Security hardening for Ford OAuth short-state callbacks; single use, expiry, flow binding and resource limits. Validated against Home Assistant Core 2026.11.1 in repository CI. Existing Ford devices and read-only API behavior preserved; current Ford service compatibility still requires owner testing."
+          python3 - "$VERSION" <<'PY' > "$RUNNER_TEMP/notes.md"
+          import re, sys
+          from pathlib import Path
+          heading = sys.argv[1].replace("a", "-alpha.")
+          text = Path("CHANGELOG.md").read_text(encoding="utf-8")
+          match = re.search(rf"^## {re.escape(heading)}(?=\s|$).*?\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+          if match is None or not match.group(1).strip():
+              raise SystemExit(f"CHANGELOG.md has no notes for {heading}")
+          print(match.group(1).strip())
+          PY
+          gh release create "$TAG" --target "$SHA" --prerelease --title "SafeConnect $TAG" --notes-file "$RUNNER_TEMP/notes.md"

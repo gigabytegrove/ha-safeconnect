@@ -4,11 +4,14 @@
     "step": {
       "user": {
         "title": "Connect to Ford securely",
-        "description": "SafeConnect 0.2.0 alpha uses FordConnect Query (read-only). Register an application at the Ford Developer Marketplace and provide its OAuth Application Credentials. This integration does not wake your vehicle or provide remote commands."
+        "description": "SafeConnect uses FordConnect Query (read-only). Register an application at the Ford Developer Marketplace and provide its OAuth Application Credentials. This integration does not wake your vehicle or provide remote commands."
       },
       "reauth_confirm": {
         "title": "Reconnect Ford account",
         "description": "Reconnect your account through Ford's official consent screen. SafeConnect will continue honoring its request budget."
+      },
+      "pick_implementation": {
+        "title": "Choose Ford application credentials"
       }
     },
     "abort": {
@@ -16,14 +19,26 @@
       "cannot_connect": "Ford's cloud service was unreachable.",
       "no_vehicle": "Ford did not return one vehicle with a valid VIN.",
       "select_one_vehicle": "Select exactly one vehicle on Ford's consent page.",
-      "already_configured": "This vehicle is already configured."
+      "already_configured": "This vehicle is already configured.",
+      "already_in_progress": "Setup for this vehicle is already in progress.",
+      "authorize_url_timeout": "Timed out while preparing Ford's sign-in page.",
+      "missing_configuration": "Add your Ford application credentials first, then try again.",
+      "missing_credentials": "Add your Ford application credentials first, then try again.",
+      "no_url_available": "Home Assistant has no address that Ford can return to. Set your Home Assistant URL first.",
+      "user_rejected_authorize": "Access was declined on Ford's consent page.",
+      "oauth_error": "Ford returned an invalid authorization response.",
+      "oauth_failed": "Ford did not complete the authorization.",
+      "oauth_timeout": "Timed out while waiting for Ford's authorization.",
+      "oauth_unauthorized": "Ford rejected the application credentials.",
+      "reauth_successful": "Your Ford account was reconnected.",
+      "unique_id_mismatch": "That Ford consent is for a different vehicle. Select the vehicle that is already set up."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "SafeConnect cloud request budget",
-        "description": "Requests read cached cloud data; they never force a vehicle update. Default is 60 minutes; permitted 15–1440 minutes. There is no guaranteed safe polling frequency.",
+        "description": "Requests read cached cloud data; they never force a vehicle update. Default is 1 minute; permitted 1–1440 minutes. There is no guaranteed safe polling frequency.",
         "data": {
           "poll_minutes": "Minimum minutes between Ford cloud queries"
         }

@@ -1,16 +1,18 @@
 {
   "domain": "safeconnect",
   "name": "SafeConnect",
-  "version": "0.2.0a7",
-  "documentation": "https://github.com/gigabytegrove/ha-safeconnect",
-  "codeowners": [],
+  "codeowners": [
+    "@gigabytegrove"
+  ],
   "config_flow": true,
   "dependencies": [
     "application_credentials",
     "http"
   ],
-  "requirements": [],
+  "documentation": "https://github.com/gigabytegrove/ha-safeconnect",
   "integration_type": "device",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/gigabytegrove/ha-safeconnect/issues"
+  "issue_tracker": "https://github.com/gigabytegrove/ha-safeconnect/issues",
+  "requirements": [],
+  "version": "0.2.0a8"
 }

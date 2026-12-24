@@ -5,6 +5,7 @@ Pure functions. Never request Ford data or infer real-time movement.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from typing import Any
 
 GPS_AGE_STALE_SECONDS = 5 * 60
 
