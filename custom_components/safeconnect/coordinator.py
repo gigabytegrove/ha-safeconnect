@@ -101,6 +101,10 @@ class SafeConnectCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         await self.store.async_save(self._state(values_override))
 
     async def _async_update_data(self) -> dict[str, Any]:
+        if self.budget.suspended:
+            # Home Assistant forgets its sign-in prompt when it restarts, but
+            # the suspension is saved. Ask again without contacting Ford.
+            raise ConfigEntryAuthFailed("Ford authorization is required")
         now = time.time()
         if not self.budget.allowed(now):
             if self.data is not None:

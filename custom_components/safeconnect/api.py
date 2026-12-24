@@ -40,5 +40,11 @@ class FordQuery:
                 if not isinstance(data, dict):
                     raise FordTransient("Ford did not return a JSON object")
                 return data
+        except aiohttp.ClientResponseError as exc:
+            # Only the OAuth token refresh raises this. Ford refusing the saved
+            # authorization needs the owner; a retry can never repair it.
+            if 400 <= exc.status < 500 and exc.status not in (408, 429):
+                raise FordAccessDenied("Ford refused the saved authorization") from exc
+            raise FordTransient("Ford service unavailable") from exc
         except (aiohttp.ClientError, TimeoutError) as exc:
             raise FordTransient("Ford service unavailable") from exc

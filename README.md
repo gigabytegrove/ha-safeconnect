@@ -1,4 +1,4 @@
-# SafeConnect — Home Assistant integration (v0.2.0 alpha.7)
+# SafeConnect — Home Assistant integration (v0.2.0 alpha.8)
 
 A native Home Assistant integration for FordConnect Query, intended for supported connected Ford vehicles. It reads vehicle data only, through Ford's consent-based OAuth2 data API. It NEVER sends vehicle wake, remote start/stop, lock, or unlock commands in 0.2.0 alpha.
 
@@ -81,7 +81,7 @@ For a first-time installation with no prior integration directory, use `install-
 
 The source of truth is [gigabytegrove/ha-safeconnect](https://github.com/gigabytegrove/ha-safeconnect). **Public repository:** SafeConnect's source is publicly available on GitHub. Inclusion in the default HACS catalogue has not been submitted or verified. The included `hacs.json` supports future distribution; it does not establish HACS approval.
 
-For a Docker host with Git access, clone the repository on the host (using an appropriately scoped GitHub credential for this private repo), then run:
+For a Docker host with Git access, clone the repository on the host, then run:
 
 ```bash
 cd ha-safeconnect
@@ -116,7 +116,7 @@ Default Home Assistant container name is `homeassistant`. If yours differs: `sud
 
 Home Assistant: **Settings → Devices & services → Add integration → SafeConnect**. Register the Ford Application Credentials when prompted (client ID/secret from Ford), approve access to one vehicle in the browser, and complete the `my.home-assistant.io` callback. Ensure the HA instance URL on the intermediary page points to your actual reachable HA URL. SafeConnect does not require HTTPS for the HA LAN URL if Ford's redirect is the HTTPS intermediary URL.
 
-Configure query interval via integration **Configure**. Default is 60 minutes; no override below 15 minutes, because Ford does not publish a universal safe polling frequency for the integration. This is cloud cache polling, not a vehicle-wake command.
+Configure the query interval via the integration's **Configure** button. The default is 1 minute, and 1 to 1440 minutes are allowed. Ford does not publish a guaranteed safe polling frequency; if it limits requests, SafeConnect waits at least an hour. This is cloud cache polling, not a vehicle-wake command.
 
 ### Operational safety
 
@@ -135,6 +135,8 @@ bash -n install-on-dockeradm.sh
 bash -n update-on-dockeradm.sh
 bash -n migrate-on-dockeradm.sh
 ```
+
+Door locks are reported as `mixed` when a door reports a different state after, or at an unknown time relative to, Ford's whole-vehicle report. If Ford refuses the saved authorization, Home Assistant asks you to sign in again, including after a restart.
 
 The offline unit tests verify representative Ford payload parsing and rate-limit behavior. Real API integration requires testing with your own Ford developer authorization and a compatible test vehicle.
 

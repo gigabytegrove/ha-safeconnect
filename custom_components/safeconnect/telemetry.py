@@ -27,6 +27,12 @@ def _first(metrics: dict[str, Any], key: str) -> Any:
     return records[0].get("value") if records else None
 
 
+def _first_time(metrics: dict[str, Any], key: str) -> str | None:
+    """Return the report time of the record that _first reads."""
+    records = _records(metrics, key)
+    return _as_iso(records[0].get("updateTime")) if records else None
+
+
 def _number(value: Any) -> float | None:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
@@ -125,7 +131,14 @@ def normalize(payload: dict[str, Any]) -> dict[str, Any]:
     ignition = str(result.get("ignition", "")).upper()
     gear = str(result.get("gear", "")).upper()
     speed = result.get("speed_kmh")
-    if isinstance(speed, float) and speed > 1:
+    # Ford repeats the last speed sample after a trip ends. A sample taken before
+    # the latest ignition change says nothing about whether the vehicle moves now.
+    speed_time = _first_time(metrics, "speed")
+    ignition_time = _first_time(metrics, "ignitionStatus")
+    speed_superseded = bool(
+        speed_time and ignition_time and speed_time < ignition_time
+    )
+    if isinstance(speed, float) and speed > 1 and not speed_superseded:
         result["vehicle_activity"] = "moving"
     elif ignition in {"RUNNING", "ENGINE_RUNNING"}:
         result["vehicle_activity"] = "running"
@@ -166,6 +179,7 @@ def normalize(payload: dict[str, Any]) -> dict[str, Any]:
     # 'locked' if individual doors disagree. Unknown remains unknown.
     locks: list[str] = []
     lock_times: list[str] = []
+    door_reports: list[tuple[str, str | None]] = []
     unknown_locks = False
     all_doors_report: str | None = None
     all_doors_time: str | None = None
@@ -187,9 +201,28 @@ def normalize(payload: dict[str, Any]) -> dict[str, Any]:
                 all_doors_time = report_time
             continue
         locks.append(state)
+        door_reports.append((state, report_time))
         if report_time:
             lock_times.append(report_time)
-    if all_doors_report is not None:
+    # The whole-vehicle report replaces only the door reports that came before
+    # it. A door that disagrees later, or at an unknown time, is still true.
+    conflicts = [
+        (state, report_time) for state, report_time in door_reports
+        if state != all_doors_report
+        and not (report_time and all_doors_time and report_time < all_doors_time)
+    ]
+    if all_doors_report is not None and conflicts:
+        result["lock_state"] = "mixed"
+        # Date the result by its newest UNLOCKED evidence, so that a recently
+        # unlocked door is not hidden behind an older locked report.
+        unlocked_times = [
+            report_time
+            for state, report_time in [*conflicts, (all_doors_report, all_doors_time)]
+            if state == "UNLOCKED" and report_time
+        ]
+        if unlocked_times:
+            result["lock_state_sample_time"] = max(unlocked_times)
+    elif all_doors_report is not None:
         result["lock_state"] = all_doors_report.lower()
         if all_doors_time:
             result["lock_state_sample_time"] = all_doors_time

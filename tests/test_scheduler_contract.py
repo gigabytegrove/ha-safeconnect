@@ -24,6 +24,8 @@ def test_one_minute_cloud_queries_remain_budgeted():
     assert "update_interval=timedelta(minutes=1)" in coordinator
 
 
-def test_diagnostic_and_manifest_versions_match():
+def test_no_module_repeats_the_manifest_version():
     version=json.loads((ROOT/"manifest.json").read_text())["version"]
-    assert f'"version": "{version}"' in (ROOT/"diagnostics.py").read_text()
+    assert '"version": integration.version' in (ROOT/"diagnostics.py").read_text()
+    for path in ROOT.glob("*.py"):
+        assert version not in path.read_text(), path.name

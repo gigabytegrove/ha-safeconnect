@@ -122,6 +122,60 @@ def test_explicit_all_doors_lock_overrides_unknown_mechanical():
     assert normalize(item)["lock_state"] == "locked"
 
 
+def _locks(*reports):
+    item = sample()
+    item["metrics"]["doorLockStatus"] = [
+        {"vehicleDoor": door, "value": value, **({"updateTime": time} if time else {})}
+        for door, value, time in reports
+    ]
+    return normalize(item)
+
+
+def test_newer_unlocked_door_overrides_older_all_doors_locked():
+    result = _locks(
+        ("ALL_DOORS", "LOCKED", "2026-10-25T12:00:00Z"),
+        ("FRONT_LEFT", "UNLOCKED", "2026-10-25T12:48:00Z"),
+    )
+    assert result["lock_state"] == "mixed"
+    assert result["lock_state_sample_time"].startswith("2026-10-25T12:48")
+
+
+def test_door_report_older_than_all_doors_is_replaced():
+    result = _locks(
+        ("FRONT_LEFT", "UNLOCKED", "2026-10-25T11:00:00Z"),
+        ("ALL_DOORS", "LOCKED", "2026-10-25T12:00:00Z"),
+    )
+    assert result["lock_state"] == "locked"
+    assert result["lock_state_sample_time"].startswith("2026-10-25T12:00")
+
+
+def test_undated_unlocked_door_is_never_reported_as_locked():
+    assert _locks(
+        ("ALL_DOORS", "LOCKED", "2026-10-25T12:00:00Z"),
+        ("FRONT_LEFT", "UNLOCKED", None),
+    )["lock_state"] == "mixed"
+
+
+def test_one_relocked_door_does_not_make_the_vehicle_locked():
+    result = _locks(
+        ("ALL_DOORS", "UNLOCKED", "2026-10-25T12:00:00Z"),
+        ("FRONT_LEFT", "LOCKED", "2026-10-25T12:30:00Z"),
+    )
+    assert result["lock_state"] == "mixed"
+    assert result["lock_state_sample_time"].startswith("2026-10-25T12:00")
+
+
+def test_speed_from_before_ignition_off_is_not_movement():
+    item = sample()
+    item["metrics"]["ignitionStatus"] = {
+        "value": "OFF", "updateTime": "2026-10-25T12:00:00Z"}
+    item["metrics"]["speed"] = {"value": 62.0, "updateTime": "2026-10-25T02:00:00Z"}
+    assert normalize(item)["vehicle_activity"] != "moving"
+    item["metrics"]["ignitionStatus"] = {
+        "value": "RUNNING", "updateTime": "2026-10-25T01:50:00Z"}
+    assert normalize(item)["vehicle_activity"] == "moving"
+
+
 def test_vehicle_activity_is_not_guessed_parked():
     item = sample()
     assert normalize(item)["vehicle_activity"] == "engine off (parking unknown)"

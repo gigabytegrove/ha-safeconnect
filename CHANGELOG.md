@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.0-alpha.8 — 2026-12-24
+
+SECURITY: An older whole-vehicle "locked" report no longer hides a door that was unlocked later. The lock status is now `mixed` and is dated by the newest unlocked report. A door report without a time that disagrees is also shown as `mixed`.
+
+FIXED: When Ford refuses the saved authorization during token renewal, Home Assistant now asks you to sign in again. Previously this was treated as a temporary error and old data stayed on screen without a prompt. The prompt also returns after a Home Assistant restart, without contacting Ford.
+
+FIXED: Vehicle activity no longer shows `moving` from a speed sample that is older than the latest ignition change.
+
+FIXED: `update-on-dockeradm.sh` accepted only version 0.2.0a5 and refused every later version. It now installs the version in the checkout.
+
+FIXED: Setup, sign-in and options screens now have their texts. The options text states the real limits: 1 minute by default, 1 to 1440 minutes allowed.
+
+CHANGED: Diagnostics report the installed version. The manifest passes Home Assistant's validator, and Home Assistant 2026.10 is declared as the minimum tested version.
+
+TESTS: CI now runs the complete test suite and Home Assistant's validator. Release notes are taken from this file. Existing credentials, entity IDs, polling limits and read-only behavior are unchanged. These changes were not tested with a live Ford account.
+
+
 ## 0.2.0-alpha.7 — 2026-11-16
 
 OAUTH CORRECTNESS: Exchange Ford's authorization code with the exact redirect URI saved in the validated, single-use state when the consent flow started. Do not re-read the dynamically configured Home Assistant redirect URL during the exchange, which could change between authorization and callback and cause a Ford authorization failure.
